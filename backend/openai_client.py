@@ -15,6 +15,7 @@ from backend.config import OPENAI_MAX_RETRIES, OPENAI_TIMEOUT_SECONDS
 OPENAI_ERROR_MESSAGES = {
     "authentication_error": "OpenAI authentication failed",
     "rate_limited": "OpenAI temporarily rate-limited the request",
+    "quota_exhausted": "OpenAI credits are exhausted — add credits to resume AI reviews",
     "timeout": "OpenAI did not respond before the request timeout",
     "connection_error": "HELIOS could not reach OpenAI",
     "service_error": "OpenAI returned a temporary service error",
@@ -60,6 +61,24 @@ def get_openai_client():
     )
 
 
+## Tell an exhausted credit balance apart from an ordinary rate limit.
+## Both arrive as 429, so the distinction lives in the error body rather than the status.
+def _is_quota_exhausted(error):
+    body = getattr(error, "body", None)
+    if not isinstance(body, dict):
+        body = {}
+    fields = (
+        getattr(error, "type", None),
+        getattr(error, "code", None),
+        body.get("type"),
+        body.get("code"),
+    )
+    if any(str(field) in {"insufficient_quota", "credit_balance_exhausted"} for field in fields):
+        return True
+
+    return "insufficient_quota" in str(getattr(error, "message", "") or "")
+
+
 ## Convert SDK and JSON failures into a small set of safe diagnostic codes.
 ## API responses can expose these codes for troubleshooting without leaking prompts, credentials, or provider response bodies.
 def classify_openai_error(error):
@@ -68,7 +87,10 @@ def classify_openai_error(error):
     if status_code in {401, 403}:
         return "authentication_error"
     if status_code == 429:
-        return "rate_limited"
+        # OpenAI answers 429 for two unrelated conditions. Too many requests clears on its
+        # own; an exhausted credit balance never does, and calling that "temporary" sent
+        # HELIOS on silent fallbacks for a day while the account simply needed topping up.
+        return "quota_exhausted" if _is_quota_exhausted(error) else "rate_limited"
     if status_code is not None and status_code >= 500:
         return "service_error"
     if "timeout" in error_name:

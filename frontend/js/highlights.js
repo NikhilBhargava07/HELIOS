@@ -62,15 +62,21 @@ function renderDailyHighlights(highlights, scannedOn, isToday = true) {
     latestHighlights = highlights;
     highlightsEl.classList.remove("hidden");
 
-    // Every slot can legitimately find nothing, and saying so is more useful than hiding the panel.
+    // Every slot can legitimately find nothing, and saying so is more useful than hiding the
+    // panel. A scan that could not reach the model found nothing for an entirely different
+    // reason, though, and "nothing met the bar" would claim candidates were judged and
+    // rejected when none of them were ever read.
     if (!withPicks.length) {
         const latest = highlights[highlights.length - 1];
+        const blocked = latest.ai_error_code;
         highlightsEl.innerHTML = `
             <div class="dh-head">
-                <span class="dh-title">Nothing met the bar today</span>
+                <span class="dh-title">${blocked ? "HELIOS could not review today's candidates" : "Nothing met the bar today"}</span>
                 <span class="dh-sub">${highlights.length} automatic scan${highlights.length === 1 ? "" : "s"} so far</span>
             </div>
-            <p class="dh-empty">${annotateTickers(latest.market_read || "No candidate stood out.")}</p>
+            <p class="dh-empty${blocked ? " dh-blocked" : ""}">${annotateTickers(
+                latest.market_read || (blocked ? "The scan ran, but the review could not." : "No candidate stood out.")
+            )}</p>
         `;
         return;
     }
