@@ -9,13 +9,14 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Request
 
-from backend.api.schemas import BrokerProfileRequest
+from backend.api.schemas import AutoscanRequest, BrokerProfileRequest
 from backend.broker.trading import validate_alpaca_paper_credentials
 from backend.users.auth import require_authenticated_user
 from backend.users.profiles import (
     get_user_profile,
     public_profile,
     save_broker_profile,
+    set_autoscan_enabled,
 )
 
 router = APIRouter(prefix="/api/profile", tags=["profile"])
@@ -50,6 +51,35 @@ def get_profile(request: Request):
             "broker_connected": False,
         },
     }
+
+
+@router.post("/autoscan")
+## Turn the scheduled scans on or off for the signed-in account.
+##
+## Scanning is off until the account asks for it, because the scans cost money on every
+## run whether or not anybody is reading them. Holding positions without scanning is a
+## legitimate way to use HELIOS, so this does not touch outcome tracking.
+def post_autoscan(payload: AutoscanRequest, request: Request):
+    user = require_authenticated_user(request)
+
+    try:
+        profile = set_autoscan_enabled(user.user_id, payload.enabled)
+    except Exception as error:
+        logger.exception("Autoscan update failed for user %s: %s", user.user_id, type(error).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="Could not save the automatic scanning setting. Please try again.",
+        ) from None
+
+    if profile is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Connect a broker before turning automatic scanning on.",
+        )
+
+    logger.info("Autoscan set to %s for user %s", payload.enabled, user.user_id[:8])
+
+    return {"saved": True, "profile": public_profile(profile)}
 
 
 @router.post("/broker")

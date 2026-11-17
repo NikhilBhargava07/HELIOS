@@ -44,6 +44,7 @@ def public_profile(profile):
             profile.get("broker")
             and profile.get("broker_secret_ref")
         ),
+        "autoscan_enabled": bool(profile.get("autoscan_enabled")),
         "created_at": profile.get("created_at"),
         "updated_at": profile.get("updated_at"),
     }
@@ -66,6 +67,7 @@ def save_broker_profile(user: AuthenticatedUser, broker, broker_api_key, broker_
         broker_secret_key,
     )
     broker_account = broker_account or {}
+    autoscan_enabled = bool(existing_profile.get("autoscan_enabled", False))
 
     profile = {
         "pk": user_profile_pk(user.user_id),
@@ -81,6 +83,8 @@ def save_broker_profile(user: AuthenticatedUser, broker, broker_api_key, broker_
         "broker_account_number": broker_account.get("account_number"),
         "broker_account_status": broker_account.get("status"),
         "broker_account_currency": broker_account.get("currency"),
+        # Reconnecting keys must not silently switch scheduled scanning back on.
+        "autoscan_enabled": autoscan_enabled,
         "created_at": existing_profile.get("created_at", now),
         "updated_at": now,
     }
@@ -92,6 +96,7 @@ def save_broker_profile(user: AuthenticatedUser, broker, broker_api_key, broker_
             "item_type": "connected_broker_user",
             "user_id": user.user_id,
             "broker": broker,
+            "autoscan_enabled": autoscan_enabled,
             "updated_at": now,
         },
     ])
@@ -120,7 +125,14 @@ def get_user_broker_credentials(user_id):
 
 ## List users with a connected broker for scheduled lifecycle observations.
 ## The small system registry avoids an expensive full-table scan and contains only opaque Cognito ids, never broker credentials.
-def list_connected_broker_user_ids(limit=500):
+##
+## autoscan_only narrows the list to accounts that asked for the scheduled scans.
+## Observing an open position is not the same as going looking for a new one, so
+## outcome tracking keeps running for everyone while scanning is opt-in: somebody
+## who holds positions and no longer wants three scans a day still needs the ones
+## they already own followed. A row written before the setting existed counts as
+## off, so scanning never starts on an account that never asked for it.
+def list_connected_broker_user_ids(limit=500, autoscan_only=False):
     return [
         item["user_id"]
         for item in query_items(
@@ -129,4 +141,32 @@ def list_connected_broker_user_ids(limit=500):
             limit=limit,
         )
         if item.get("user_id")
+        and (not autoscan_only or item.get("autoscan_enabled"))
     ]
+
+
+## Turn the scheduled scans on or off for one account.
+##
+## The profile is what the page reads and the registry row is what the scheduler
+## reads, so both move together here rather than leaving the two to drift.
+def set_autoscan_enabled(user_id, enabled):
+    profile = get_user_profile(user_id)
+    if not profile:
+        return None
+
+    enabled = bool(enabled)
+    now = utc_now_text()
+    updated = {**profile, "autoscan_enabled": enabled, "updated_at": now}
+    put_items([
+        updated,
+        {
+            "pk": CONNECTED_USERS_PK,
+            "sk": f"USER#{user_id}",
+            "item_type": "connected_broker_user",
+            "user_id": user_id,
+            "broker": profile.get("broker"),
+            "autoscan_enabled": enabled,
+            "updated_at": now,
+        },
+    ])
+    return updated

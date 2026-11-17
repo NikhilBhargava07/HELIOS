@@ -134,6 +134,7 @@ function renderProfile(data) {
     const email = profile.email || user?.email || "";
     const initial = String(name || "?").trim().charAt(0).toUpperCase();
     const connected = Boolean(profile.broker_connected);
+    const autoscan = Boolean(profile.autoscan_enabled);
 
     profileContent.innerHTML = `
         <div class="profile-card profile-identity">
@@ -163,7 +164,36 @@ function renderProfile(data) {
                 <div class="profile-broker-actions"><button type="button" class="profile-manage" data-open-broker>Connect Alpaca</button></div>
             `}
         </div>
+        ${connected ? `
+        <div class="profile-card">
+            <div class="profile-broker-head">
+                <span class="profile-broker-title">Automatic scanning</span>
+                <span class="profile-status ${autoscan ? "on" : "off"}">${autoscan ? "On" : "Off"}</span>
+            </div>
+            <p class="profile-connect-note">HELIOS scans at the open, midday, and before the close, then reviews what it finds. Turn it off to hold what you have and scan by hand instead &mdash; positions you already own stay tracked either way.</p>
+            <div class="profile-autoscan-row">
+                <button type="button" class="profile-switch${autoscan ? " on" : ""}" role="switch" aria-checked="${autoscan}" aria-label="Automatic scanning" data-autoscan-toggle>
+                    <span class="profile-switch-knob"></span>
+                </button>
+                <span class="profile-autoscan-label">${autoscan ? "Scanning three times a day" : "Not scanning automatically"}</span>
+            </div>
+        </div>
+        ` : ""}
     `;
+}
+
+/** POST the automatic-scanning choice, returning the saved profile payload. */
+async function saveAutoscan(enabled) {
+    const response = await apiFetch("/api/profile/autoscan", {
+        auth: true,
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled }),
+    });
+    if (!response.ok) {
+        throw new Error(await brokerErrorMessage(response, "Couldn't save the scanning setting. Please try again."));
+    }
+    return response.json();
 }
 
 /** Open the connect-broker modal, prefilling broker and API key when updating. */
@@ -257,6 +287,32 @@ document.addEventListener("click", (event) => {
 profileContent?.addEventListener("click", (event) => {
     if (event.target.closest("[data-open-broker]")) {
         openBrokerModal(latestProfile);
+    }
+});
+
+// The automatic-scanning switch on the Profile page.
+profileContent?.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-autoscan-toggle]");
+    if (!button || button.disabled) {
+        return;
+    }
+
+    const enabled = button.getAttribute("aria-checked") !== "true";
+    button.disabled = true;
+
+    try {
+        const data = await saveAutoscan(enabled);
+        latestProfile = data.profile || latestProfile;
+        renderProfile({ profile: latestProfile, needs_onboarding: false });
+        showToast(
+            enabled ? "Automatic scanning on" : "Automatic scanning off",
+            enabled
+                ? "HELIOS will scan at the open, midday, and before the close."
+                : "HELIOS will only scan when you ask it to.",
+        );
+    } catch (error) {
+        button.disabled = false;
+        showToast("Couldn't save that", error.message || "Please try again.");
     }
 });
 

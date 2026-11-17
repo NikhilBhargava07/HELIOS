@@ -41,6 +41,13 @@ class BrokerProfileRequest(BaseModel):
     broker_secret_key: str
 
 
+## Turn the three scheduled scans a day on or off for the signed-in account.
+## There is no default: the caller states the value it wants so a malformed body cannot quietly switch scanning on.
+class AutoscanRequest(BaseModel):
+
+    enabled: bool
+
+
 ## Enumerate the user's subjective assessment without replacing measured P&L.
 ## A mixed or satisfied assignment can therefore coexist with a financially losing option snapshot.
 class TradeSatisfaction(str, Enum):

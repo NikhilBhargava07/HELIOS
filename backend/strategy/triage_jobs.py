@@ -205,8 +205,11 @@ def run_triage_slot(user_id, slot, force=False):
             "candidates": highlight["candidate_counts"]}
 
 
-## Fan one slot out to every connected account, one asynchronous job each.
+## Fan one slot out to every account that asked for scheduled scanning, one asynchronous job each.
+##
 ## A slow or unreachable broker for one user must not delay or block anybody else's scan.
+## Accounts with the setting off are skipped here rather than inside the worker, so an
+## account that is not scanning costs nothing: no invocation, no broker call, no model call.
 def dispatch_scheduled_triage(slot):
     import os
 
@@ -220,7 +223,7 @@ def dispatch_scheduled_triage(slot):
         raise RuntimeError("AWS_LAMBDA_FUNCTION_NAME is required for scheduled scans.")
 
     lambda_client = boto3.client("lambda")
-    user_ids = list_connected_broker_user_ids()
+    user_ids = list_connected_broker_user_ids(autoscan_only=True)
     failed = []
 
     for user_id in user_ids:
