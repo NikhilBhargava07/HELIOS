@@ -21,6 +21,12 @@ function showTab(tabName) {
         link.classList.toggle("active", link.dataset.tab === tabName);
     });
 
+    // The Learning panel is rendered by React (js/learning/), which cannot see this
+    // function. Announcing the change lets that bundle fetch on first open instead of
+    // spending a request at page load on a panel nobody has opened. Dispatched after the
+    // class toggles above so any listener reading the DOM sees the new active panel.
+    window.dispatchEvent(new CustomEvent("helios:tab", { detail: { tab: tabName } }));
+
     closeExplore();
 
     if (tabName === "capital") {

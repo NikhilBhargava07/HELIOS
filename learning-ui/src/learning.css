@@ -1,0 +1,92 @@
+/* Learning dashboard. Uses the tokens already defined on :root in css/base.css so
+   the React panel is indistinguishable from the twelve vanilla ones. */
+
+.lx { display: flex; flex-direction: column; gap: 18px; }
+
+.lx-centered {
+  align-items: center; justify-content: center;
+  min-height: 220px; text-align: center; gap: 14px;
+}
+
+.lx-head {
+  display: flex; justify-content: flex-end;
+  align-items: center; gap: 10px; flex-wrap: wrap;
+}
+
+.lx-confidence {
+  font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--muted);
+}
+.lx-conf-low { color: var(--yellow); border-color: rgba(242, 204, 96, 0.35); }
+.lx-conf-insufficient { color: var(--dim); }
+
+.lx-reload {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 7px 14px; font-size: 0.82rem; cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+.lx-reload:hover { border-color: var(--blue); color: var(--blue); }
+.lx-reload:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.lx-tiles {
+  display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.lx-tile {
+  display: flex; flex-direction: column; gap: 5px;
+  padding: 14px 16px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--line);
+}
+.lx-tile-label {
+  font-size: 0.72rem; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--dim);
+}
+.lx-tile-value { font-size: 1.5rem; color: var(--soft-white); line-height: 1.1; }
+.lx-tile-hint { font-size: 0.76rem; color: var(--muted); }
+.lx-pos { color: var(--pos); }
+.lx-neg { color: var(--neg); }
+
+.lx-cols { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+
+.lx-card {
+  padding: 16px; border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--line);
+}
+.lx-card-title {
+  margin: 0 0 12px; font-size: 0.95rem;
+  color: var(--soft-white); font-weight: 600;
+}
+
+.lx-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.lx-bar-row { display: grid; grid-template-columns: 52px 1fr 24px; align-items: center; gap: 10px; }
+.lx-bar-name { font-size: 0.82rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.lx-bar-track { height: 7px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; }
+.lx-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--blue); }
+.lx-bar-count { font-size: 0.8rem; color: var(--muted); text-align: right; }
+
+.lx-facts { margin: 0; display: flex; flex-direction: column; gap: 7px; }
+.lx-facts > div { display: flex; justify-content: space-between; gap: 12px; }
+.lx-facts dt { font-size: 0.84rem; color: var(--muted); }
+.lx-facts dd { margin: 0; font-size: 0.84rem; color: var(--text); font-variant-numeric: tabular-nums; }
+
+.lx-lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }
+.lx-lesson { padding: 11px 13px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.lx-lesson-head { display: flex; align-items: center; gap: 9px; margin-bottom: 5px; flex-wrap: wrap; }
+.lx-ticker { font-weight: 600; font-size: 0.86rem; color: var(--soft-white); }
+.lx-chip {
+  font-size: 0.7rem; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--muted);
+}
+.lx-lesson-date { margin-left: auto; font-size: 0.74rem; color: var(--dim); }
+.lx-lesson-text { margin: 0; font-size: 0.84rem; color: var(--text); line-height: 1.5; }
+
+.lx-empty, .lx-note { margin: 0; font-size: 0.84rem; color: var(--muted); line-height: 1.5; }
+.lx-note { margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--line); }
+.lx-error { margin: 0; font-size: 0.88rem; color: var(--neg); }
+.lx-limits { margin: 0; font-size: 0.78rem; color: var(--dim); line-height: 1.5; }
+
+@media (max-width: 640px) {
+  .lx-tile-value { font-size: 1.3rem; }
+}

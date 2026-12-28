@@ -21,3 +21,7 @@ PROJECT_STRUCTURE.md
 # Design exploration scratch: logo studies, rendered comparisons, QR codes. Kept on disk
 # as a record of what was tried, but it is working material rather than part of the site.
 demo/
+
+# React learning dashboard (learning-ui/): dependencies only. The built bundle in
+# frontend/js/learning/ is committed so `aws s3 sync frontend/` still needs no build step.
+learning-ui/node_modules/
