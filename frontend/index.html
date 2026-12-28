@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="css/market-take.css?v=3">
     <link rel="stylesheet" href="css/capital.css?v=3">
     <link rel="stylesheet" href="css/profile.css?v=4">
+    <link rel="stylesheet" href="js/learning/learning.css?v=1">
 </head>
 <body>
     <!-- Toast message region used for short success/error feedback after actions like paper placing or discarding candidates. -->
@@ -53,6 +54,11 @@
                 <span>06</span>
                 <strong>Capital & Positions</strong>
                 <small>Track paper orders, open puts, and cash usage.</small>
+            </a>
+            <a class="explore-card nav-link" data-tab="learning" href="#learning">
+                <span>07</span>
+                <strong>Learning</strong>
+                <small>See what HELIOS has measured from your own closed trades.</small>
             </a>
         </div>
         <div class="explore-footer">
@@ -286,6 +292,19 @@
             </div>
             <div id="profile-content" class="profile-content">Loading your profile...</div>
         </section>
+
+        <!-- Learning page: rendered by the React bundle in js/learning/, which owns #learning-root alone. -->
+        <section id="learning" class="panel tab-panel" data-panel="learning">
+            <div class="page-header compact">
+                <p class="eyebrow">Memory</p>
+                <h1>Learning</h1>
+                <p class="subhead">
+                    What HELIOS has measured from this account's own closed trades, and how much
+                    evidence stands behind each figure.
+                </p>
+            </div>
+            <div id="learning-root"></div>
+        </section>
     </main>
 
     <!-- New-user sign-up gate: shown after Google auth when the account still needs a broker connected. -->
@@ -392,6 +411,7 @@
     <script src="js/loaders.js?v=13"></script>
     <script src="js/decisions.js?v=8"></script>
     <script src="js/profile.js?v=7"></script>
-    <script src="js/app.js?v=21"></script>
+    <script src="js/app.js?v=22"></script>
+    <script type="module" src="js/learning/learning.js?v=1"></script>
 </body>
 </html>
